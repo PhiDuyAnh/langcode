@@ -1,0 +1,23 @@
+[project]
+name = "langcode"
+version = "0.0.1"
+description = "Custom AI Agent with Claude Code's built-in tools."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=1.0.0a3",
+    "langchain-anthropic>=0.1.23",
+    "langchain>=1.0.0a10",
+    "langgraph-prebuilt>=0.7.0a2",
+    "natsort>=8.4.0",
+    "langgraph-checkpoint-postgres>=2.0.24",
+    "python-dotenv>=1.1.1",
+    "langchain-openai>=0.3.34",
+    "rich>=14.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.30.1",
+    "langgraph-cli[inmem]>=0.4.2",
+]

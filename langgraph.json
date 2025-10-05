@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "agent": "./src/langcode/graph.py:agent_no_checkpoint"
+  },
+  "env": ".env"
+}
