@@ -381,6 +381,7 @@ def web_fetch(url: str) -> str:
         return f"Unexpected error processing {url}: {str(e)}"
     
 
+@tool
 def web_search(
     query: str,
     max_results: int = 5,
