@@ -3,6 +3,9 @@ import subprocess
 from pathlib import Path
 from typing import Annotated, List, Callable, Any
 
+import requests
+from bs4 import BeautifulSoup
+from markdownify import markdownify as md
 from natsort import natsorted
 from pydantic import BaseModel, Field
 from langchain_core.tools import tool, InjectedToolCallId
@@ -307,7 +310,7 @@ def bash_cmd(command: List[str], timeout: int = 30) -> str:
         return f"Unexpected error occurred: {str(e)}"
     
 
-# -- Write todos tool ---
+# --- Write todos tool ---
 
 @tool(description=WRITE_TODOS_TOOL_DESCRIPTION)
 def write_todos(
@@ -325,7 +328,59 @@ def write_todos(
     )
 
 
-TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos]
+# --- Web tools ---
+
+@tool
+def web_fetch(url: str) -> str:
+    """
+    Fetch and convert web page content to clean markdown format.
+    
+    Use this tool to retrieve content from any web page. The content will be returned as markdown for easy reading and analysis.
+    
+    Args:
+        url: The web page URL to fetch (https://)
+    
+    Returns:
+        Clean markdown content from the page, or error message if fetch fails
+
+    Note: Content is automatically cleaned (removes scripts, styles, nav, footer) and truncated to 50,000 characters to fit in context window.
+    """
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+        }
+        response = requests.get(url, headers=headers, timeout=30, allow_redirects=True)
+        response.raise_for_status()
+
+        soup = BeautifulSoup(response.content, "html.parser")
+
+        title = soup.find("title")
+        title_text = title.get_text().strip() if title else ""
+
+        for element in soup.find_all(["script", "style", "nav", "footer", "header", "aside", "iframe"]):
+            element.decompose()
+
+        markdown_content = md(str(soup), heading_style="ATX")
+        lines = [line.strip() for line in markdown_content.split("\n")]
+        cleaned_content = "\n".join(line for line in lines if line)
+
+        result = f"# {title_text}\n\nSource: {url}\n\n{cleaned_content}" if title_text else f"Source: {url}\n\n{cleaned_content}"
+        max_chars = 50000
+        if len(result) > max_chars:
+            result = result[:max_chars] + "[...Content truncated - original length: " + str(len(result)) + " characters]"
+
+        return result
+    except requests.Timeout:
+        return f"Error: Request timed out after 30 seconds while fetching: {url}"
+    except requests.HTTPError as e:
+        return f"Error: HTTP {e.response.status_code} - {e.response.reason} for {url}"
+    except requests.RequestException as e:
+        return f"Error fetching {url}: {str(e)}"
+    except Exception as e:
+        return f"Unexpected error processing {url}: {str(e)}"
+
+
+TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos, web_fetch]
 
 if __name__ == "__main__":
     print(read_file.func("./state.py"))
@@ -333,3 +388,4 @@ if __name__ == "__main__":
     print(glob_recursive.func(pattern="**/*.py", directory="/home/anhpd/recreate-claude-code"))
     print(grep_recursive.func(pattern="WRITE_TODOS_TOOL_DESCRIPTION"))
     print(bash_cmd.func(command=["rm", "hello_world.py"]))
+    print(web_fetch.func(url="https://www.anthropic.com/news/enabling-claude-code-to-work-more-autonomously"))
