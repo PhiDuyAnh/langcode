@@ -1,13 +1,14 @@
 import glob
 import subprocess
 from pathlib import Path
-from typing import Annotated, List, Callable, Any
+from typing import Annotated, List, Callable, Any, Literal
 
 import requests
 from bs4 import BeautifulSoup
 from markdownify import markdownify as md
 from natsort import natsorted
 from pydantic import BaseModel, Field
+from tavily import TavilyClient
 from langchain_core.tools import tool, InjectedToolCallId
 from langchain_core.messages import ToolMessage
 from langgraph.types import Command
@@ -378,14 +379,65 @@ def web_fetch(url: str) -> str:
         return f"Error fetching {url}: {str(e)}"
     except Exception as e:
         return f"Unexpected error processing {url}: {str(e)}"
+    
+
+def web_search(
+    query: str,
+    max_results: int = 5,
+    topic: Literal["general", "news", "finance"] = "general"
+) -> str:
+    """
+    Search the web using Tavily API and return formatted results with snippets.
+    
+    Use this tool to find current information, recent news, articles, documentation, or any content available on the web.
+    Results include titles, URLs, and relevant text snippets from each source.
+    
+    Args:
+        query: The search query string
+        
+        max_results: Maximum number of search results to return (default: 5)
+            - Range: 1-10 typically
+            - More results = more information but longer response
+        
+        topic: Search category to optimize results (default: "general")
+            - "general": Broad web search across all topics
+            - "news": Recent news articles and current events
+            - "finance": Financial news, stock market, economic data
+    
+    Returns:
+        Formatted string containing search results with:
+        - Search query used
+        - For each result:
+          - Source number and title
+          - URL link
+          - Content snippet (summary of relevant text)
+        - Returns error message if search fails
+
+    **Notes**:
+        - Snippets are automatically extracted relevant portions
+        - Raw page content is NOT included (only snippets for efficiency)
+        - Results are ranked by relevance to the query
+        - Use specific queries for better, more targeted results
+        - For time-sensitive queries, use topic="news" for recent articles
+    """
+    try:
+        tavily_client = TavilyClient()
+        search_results = tavily_client.search(
+            query=query,
+            max_results=max_results,
+            topic=topic,
+            include_raw_content=False,
+        )
+
+        formatted_results = f"Search results for {search_results["query"]}:\n\n"
+        for i, result in enumerate(search_results["results"]):
+            formatted_results += f"\n\n--- SOURCE {i+1}: {result["title"]} ---\n"
+            formatted_results += f"URL: {result["url"]}\n\n"
+            formatted_results += f"SNIPPET:\n{result["content"]}\n\n"
+            formatted_results += "\n\n" + "-" * 80 + "\n"
+        return formatted_results
+    except Exception as e:
+        return f"Error doing web search: {str(e)}"
 
 
-TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos, web_fetch]
-
-if __name__ == "__main__":
-    print(read_file.func("./state.py"))
-    print(edit_file.func(path="./hello_world.py", new_text="print('Hello World')"))
-    print(glob_recursive.func(pattern="**/*.py", directory="/home/anhpd/recreate-claude-code"))
-    print(grep_recursive.func(pattern="WRITE_TODOS_TOOL_DESCRIPTION"))
-    print(bash_cmd.func(command=["rm", "hello_world.py"]))
-    print(web_fetch.func(url="https://www.anthropic.com/news/enabling-claude-code-to-work-more-autonomously"))
+TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos, web_fetch, web_search]
