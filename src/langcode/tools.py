@@ -380,7 +380,7 @@ def web_fetch(url: str) -> str:
         return f"Unexpected error processing {url}: {str(e)}"
 
 
-TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos]
+TOOLS: List[Callable[..., Any]] = [read_file, edit_file, glob_recursive, grep_recursive, bash_cmd, write_todos, web_fetch]
 
 if __name__ == "__main__":
     print(read_file.func("./state.py"))
