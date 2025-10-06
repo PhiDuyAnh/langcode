@@ -751,7 +751,7 @@ wheels = [
 
 [[package]]
 name = "langcode"
-version = "0.0.1"
+version = "0.0.2"
 source = { virtual = "." }
 dependencies = [
     { name = "beautifulsoup4" },

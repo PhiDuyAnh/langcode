@@ -94,7 +94,7 @@ def stream_agent_interactions(user_input: str, thread_id: str):
 def welcome_message():
     """Display welcome message."""
     welcome_panel = Panel(
-        "[bold white]LangCode[/bold white] [grey62]v0.0.1[/grey62]\n\n"
+        "[bold white]LangCode[/bold white] [grey62]v0.0.2[/grey62]\n\n"
         "[grey15]An attempt to re-create Claude Code[grey15]\n\n"
         "[grey15]Type '/exit' to quit[grey15]",
         style="dark_orange",
