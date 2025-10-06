@@ -1,6 +1,6 @@
 [project]
 name = "langcode"
-version = "0.0.1"
+version = "0.0.2"
 description = "Custom AI Agent with Claude Code's built-in tools."
 readme = "README.md"
 requires-python = ">=3.12"
