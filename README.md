@@ -11,6 +11,8 @@ All the tools reside in `src/lang_code/tools.py`
 4. **grep_recursive**: Recursively search for a text pattern in files within a directory using grep
 5. **bash_cmd**: Execute bash commands safely with an allowed commands list
 6. **write_todos**: Write or update todos list to the agent's state (inspired by LangChain's deepagents)
+7. **web_fetch**: Fetch the contents of a website
+8. **web_search**: Simple web search using Tavily
 
 ## Core Features
 
